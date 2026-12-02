@@ -1,6 +1,7 @@
 package com.ecotvy.application.service;
 
 import com.ecotvy.application.dto.ClassificationHistoryDto;
+import com.ecotvy.application.dto.ClassificationStatsDto;
 import com.ecotvy.application.port.in.ClassificationHistoryUseCase;
 import com.ecotvy.application.port.out.AdminRepositoryPort;
 import com.ecotvy.application.port.out.ClassificationRepositoryPort;
@@ -15,7 +16,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -28,6 +35,10 @@ public class ClassificationHistoryService implements ClassificationHistoryUseCas
     private final ImageStoragePort imageStoragePort;
 
     static final int MAX_PAGE_SIZE = 100;
+    static final int STATS_MONTHS = 12;
+
+    /** 월별 통계의 "이번 달" 기준 (테스트에서 고정 가능) */
+    Clock clock = Clock.systemDefaultZone();
 
     @Override
     public List<ClassificationHistoryDto> getHistory(Long userId, Integer page, Integer size, String wasteType) {
@@ -55,6 +66,31 @@ public class ClassificationHistoryService implements ClassificationHistoryUseCas
         }
 
         return toDto(classification);
+    }
+
+    @Override
+    public ClassificationStatsDto getStats(Long userId) {
+        // 기록을 모두 읽어 세지 않고 DB의 GROUP BY 결과(종류 수 + 최대 12행)만 가져온다
+        long total = classificationRepositoryPort.countByUserId(userId);
+        long reported = classificationRepositoryPort.countReportedByUserId(userId);
+
+        List<ClassificationStatsDto.TypeCount> byType = classificationRepositoryPort.countByWasteType(userId)
+                .entrySet().stream()
+                .filter(e -> e.getValue() != null && e.getValue() > 0)
+                .sorted(Map.Entry.<WasteType, Long>comparingByValue(Comparator.reverseOrder())
+                        .thenComparing(e -> e.getKey().ordinal()))
+                .map(e -> new ClassificationStatsDto.TypeCount(e.getKey().name(), e.getKey().getDisplayName(), e.getValue()))
+                .toList();
+
+        YearMonth thisMonth = YearMonth.from(LocalDate.now(clock));
+        YearMonth first = thisMonth.minusMonths(STATS_MONTHS - 1);
+        Map<YearMonth, Long> counts = classificationRepositoryPort.countByMonthSince(
+                userId, first.atDay(1).atStartOfDay());
+        List<ClassificationStatsDto.MonthCount> monthly = new ArrayList<>(STATS_MONTHS);
+        for (YearMonth m = first; !m.isAfter(thisMonth); m = m.plusMonths(1)) {
+            monthly.add(new ClassificationStatsDto.MonthCount(m.toString(), counts.getOrDefault(m, 0L)));
+        }
+        return new ClassificationStatsDto(total, reported, byType, monthly);
     }
 
     @Override

@@ -39,7 +39,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public static final String AUTH_ERROR_ATTRIBUTE = "jwt.auth.error";
 
     private static final String BEARER_PREFIX = "Bearer ";
-    private static final String ADMIN_PATH_PREFIX = "/api/admin/";
+    /** 토큰의 role 대신 DB의 현재 권한으로 판단하는 관리자 전용 경로 */
+    private static final List<String> ADMIN_PATH_PREFIXES = List.of("/api/admin/", "/jenkins/");
 
     private final JwtTokenProvider jwtTokenProvider;
     private final UserRepositoryPort userRepositoryPort;
@@ -73,7 +74,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 // 관리자 API는 토큰의 role 대신 DB의 현재 권한으로 판단한다.
                 // (권한을 회수해도 토큰 만료(최대 30분)까지 관리자 API를 쓸 수 있는 문제 방지, 비활성 계정 차단)
-                if (request.getRequestURI().startsWith(ADMIN_PATH_PREFIX)) {
+                if (isAdminPath(request)) {
                     role = userRepositoryPort.findById(userId)
                             .filter(u -> Boolean.TRUE.equals(u.getActive()))
                             .map(User::getRole)
@@ -98,6 +99,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private static boolean isAdminPath(HttpServletRequest request) {
+        // "/api//admin/x" 같은 변형도 같은 핸들러로 갈 수 있으므로 정규화한 경로로 비교
+        String path = RateLimitFilter.normalize(request) + "/";
+        return ADMIN_PATH_PREFIXES.stream().anyMatch(path::startsWith);
     }
 
     private String resolveToken(HttpServletRequest request) {

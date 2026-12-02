@@ -9,6 +9,7 @@ import com.ecotvy.domain.user.AuthProvider;
 import com.ecotvy.domain.user.User;
 import com.ecotvy.domain.user.UserRole;
 import com.ecotvy.common.error.ErrorCode;
+import com.ecotvy.common.util.LogMasking;
 import com.ecotvy.common.exception.BusinessException;
 import com.ecotvy.common.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -60,7 +61,7 @@ public class AdminUserService implements AdminUserUseCase {
                 .role(UserRole.ADMIN)
                 .mustChangePassword(true) // 관리자가 정한 초기 비밀번호는 첫 로그인 후 반드시 변경
                 .build());
-        log.info("Admin account created: id={}, email={}", saved.getId(), saved.getEmail());
+        log.info("Admin account created: id={}, email={}", saved.getId(), LogMasking.email(saved.getEmail()));
         return toDto(saved);
     }
 

@@ -63,7 +63,8 @@ public enum ErrorCode {
     RESOURCE_NOT_FOUND(8002, "리소스를 찾을 수 없습니다"),
 
     // AI 모델 관련 에러 (9000번대)
-    AI_SERVER_UNREACHABLE(9000, "AI 모델 서버에 연결할 수 없습니다");
+    AI_SERVER_UNREACHABLE(9000, "AI 모델 서버에 연결할 수 없습니다"),
+    AI_RESPONSE_INVALID(9001, "AI 모델 서버의 응답이 올바르지 않습니다");
 
     private final int code;
     private final String message;

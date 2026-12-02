@@ -30,7 +30,7 @@ class UserManagementServiceProfileTest {
     @BeforeEach
     void setUp() {
         users = mock(UserRepositoryPort.class);
-        service = new UserManagementService(users, mock(PasswordEncoder.class));
+        service = new UserManagementService(users, mock(PasswordEncoder.class), new LoginLockoutTest.FakeCounter());
         user = User.builder()
                 .id(1L).email("a@b.c").nickname("old").authProvider(AuthProvider.EMAIL)
                 .address("대전 대덕구 오정동").latitude(36.0).longitude(127.0)

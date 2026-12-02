@@ -20,8 +20,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -37,6 +35,7 @@ public class AdminService implements AdminUseCase {
     private final TrainingDataUseCase trainingDataUseCase;
     private final ImageStoragePort imageStoragePort;
     private final AIClassificationPort aiClassificationPort;
+    private final ModelServerUrlPolicy modelServerUrlPolicy;
 
     @Override
     @Transactional(readOnly = true)
@@ -270,23 +269,9 @@ public class AdminService implements AdminUseCase {
     /** 헤더(X-Model-Version)와 URL 경로에 쓰이므로 안전한 문자만 허용 */
     private static final Pattern MODEL_VERSION_PATTERN = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._-]{0,49}$");
 
-    private static String normalizeModelUrl(String raw) {
-        if (raw == null || raw.isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "모델 서버 URL을 입력해 주세요");
-        }
-        String url = raw.trim().replaceAll("/+$", "");
-        try {
-            URI uri = new URI(url);
-            boolean httpScheme = "http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme());
-            if (!httpScheme || uri.getHost() == null || uri.getQuery() != null || uri.getFragment() != null
-                    || uri.getUserInfo() != null || url.length() > 255) {
-                throw new URISyntaxException(url, "unsupported");
-            }
-        } catch (URISyntaxException e) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE,
-                    "모델 서버 URL은 http(s)://호스트[:포트][/경로] 형식이어야 합니다");
-        }
-        return url;
+    /** 형식 + SSRF 대상(메타데이터·링크 로컬 등) 검사 — ModelServerUrlPolicy 참고 */
+    private String normalizeModelUrl(String raw) {
+        return modelServerUrlPolicy.validate(raw);
     }
 
     private static String normalizeDescription(String raw) {

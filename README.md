@@ -48,4 +48,5 @@ cp .env.example .env     # 값 채우기 (DB_PASSWORD, JWT_SECRET 필수)
 
 - `.env`와 `secretKey.json`은 **저장소 최상위** 기준으로 읽습니다.
 - 배포 파일: `./gradlew :ecotvy-api:bootWar` → `ecotvy-api/build/libs/`
-- 테스트: `./gradlew test -x :ecotvy-api:test` (도메인·서비스 단위 테스트, DB 불필요)
+- 테스트: `./gradlew test` (단위 테스트, DB 불필요) · 앱 기동 테스트까지: `./gradlew test -PwithDb` (DB·Redis 필요)
+- 보안 점검 결과와 운영 설정: [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md)

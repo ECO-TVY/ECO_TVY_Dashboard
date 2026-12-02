@@ -1,9 +1,15 @@
 package com.ecotvy.application.port.out;
 
-import org.springframework.web.multipart.MultipartFile;
+import com.ecotvy.application.image.ImageFormat;
 
 public interface ImageStoragePort {
-    String uploadImage(MultipartFile file, String userId);
+
+    /**
+     * 검증된 이미지 바이트를 저장하고 URL을 반환한다.
+     * 저장 키의 확장자와 Content-Type은 format(매직 바이트로 판별)에서 정한다 — 클라이언트가 보낸 파일 이름·Content-Type은 쓰지 않음.
+     */
+    String uploadImage(byte[] imageBytes, ImageFormat format, String userId);
+
     void deleteImage(String imageUrl);
     byte[] resizeImage(byte[] imageBytes, int maxWidth, int maxHeight);
 
