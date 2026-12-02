@@ -8,7 +8,8 @@ import lombok.*;
 import java.util.List;
 
 @Entity
-@Table(name = "classifications")
+// 내 기록 목록(최신순)·월별 통계가 user_id + 생성 시각 범위로 조회하므로 복합 인덱스
+@Table(name = "classifications", indexes = @Index(name = "idx_classifications_user_created", columnList = "user_id, CREATE_DT"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor

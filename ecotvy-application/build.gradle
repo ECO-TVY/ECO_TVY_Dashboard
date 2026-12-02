@@ -13,8 +13,6 @@ dependencies {
     api 'jakarta.annotation:jakarta.annotation-api'
     // DTO의 @JsonProperty
     api 'com.fasterxml.jackson.core:jackson-annotations'
-    // TODO: 업로드 포트가 MultipartFile을 받고 있어 웹 의존이 남아 있음 → 바이트/스트림 기반으로 바꾸면 제거 가능
-    api 'org.springframework:spring-web'
 
     // 비밀번호 해시(PasswordEncoder 인터페이스) — 구현 빈은 ecotvy-api의 SecurityConfig
     implementation 'org.springframework.security:spring-security-crypto'

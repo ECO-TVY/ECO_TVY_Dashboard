@@ -1,12 +1,14 @@
 package com.ecotvy.adapter.out.s3;
 
+import com.ecotvy.application.image.ImageFormat;
 import com.ecotvy.application.port.out.ImageStoragePort;
+import com.ecotvy.common.error.ErrorCode;
+import com.ecotvy.common.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CopyObjectRequest;
@@ -23,7 +25,6 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.UUID;
 
 @Slf4j
@@ -95,25 +96,27 @@ public class S3ImageStorageAdapter implements ImageStoragePort {
         return "s3://" + bucketName + "/" + datasetKey;
     }
 
+    /**
+     * 키는 "waste/{userId}/{UUID}{확장자}" — 파일 이름·확장자·Content-Type 모두 서버가 정한다.
+     * 예전에는 클라이언트가 보낸 파일 이름의 확장자(예: ".html")와 Content-Type(예: text/html)을 그대로 써서,
+     * 서명 URL로 열었을 때 버킷 도메인에서 스크립트가 실행될 수 있었다(저장형 XSS).
+     */
     @Override
-    public String uploadImage(MultipartFile file, String userId) {
+    public String uploadImage(byte[] imageBytes, ImageFormat format, String userId) {
+        String key = "waste/" + userId + "/" + UUID.randomUUID() + format.extension();
         try {
-            String fileName = generateFileName(userId, file.getOriginalFilename());
-            String key = "waste/" + userId + "/" + fileName;
-
-            PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                    .bucket(bucketName)
-                    .key(key)
-                    .contentType(file.getContentType())
-                    .build();
-
-            s3Client.putObject(putObjectRequest,
-                    RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
-
+            s3Client.putObject(PutObjectRequest.builder()
+                            .bucket(bucketName)
+                            .key(key)
+                            .contentType(format.contentType())
+                            // 브라우저가 내용으로 형식을 추측(sniffing)하지 않도록 + 다운로드가 아닌 표시용
+                            .contentDisposition("inline")
+                            .build(),
+                    RequestBody.fromBytes(imageBytes));
             return urlPrefix() + key;
-        } catch (IOException e) {
-            log.error("Failed to upload image to S3", e);
-            throw new RuntimeException("Image upload failed", e);
+        } catch (RuntimeException e) {
+            log.error("Failed to upload image to S3: key={}", key, e);
+            throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED);
         }
     }
 
@@ -164,13 +167,6 @@ public class S3ImageStorageAdapter implements ImageStoragePort {
             log.error("Failed to resize image", e);
             throw new RuntimeException("Image resize failed", e);
         }
-    }
-
-    private String generateFileName(String userId, String originalFilename) {
-        String extension = originalFilename != null && originalFilename.contains(".")
-                ? originalFilename.substring(originalFilename.lastIndexOf("."))
-                : ".jpg";
-        return UUID.randomUUID().toString() + extension;
     }
 
     @Override

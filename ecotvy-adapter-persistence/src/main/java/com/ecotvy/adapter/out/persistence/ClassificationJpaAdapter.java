@@ -9,7 +9,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Component
@@ -45,5 +50,28 @@ public class ClassificationJpaAdapter implements ClassificationRepositoryPort {
     public Long countByUserId(Long userId) {
         return classificationJpaRepository.countByUserId(userId);
     }
-}
 
+    @Override
+    public Map<WasteType, Long> countByWasteType(Long userId) {
+        Map<WasteType, Long> result = new EnumMap<>(WasteType.class);
+        for (Object[] row : classificationJpaRepository.countGroupByWasteType(userId)) {
+            result.put((WasteType) row[0], ((Number) row[1]).longValue());
+        }
+        return result;
+    }
+
+    @Override
+    public Map<YearMonth, Long> countByMonthSince(Long userId, LocalDateTime since) {
+        Map<YearMonth, Long> result = new HashMap<>();
+        for (Object[] row : classificationJpaRepository.countGroupByMonthSince(userId, since)) {
+            YearMonth month = YearMonth.of(((Number) row[0]).intValue(), ((Number) row[1]).intValue());
+            result.put(month, ((Number) row[2]).longValue());
+        }
+        return result;
+    }
+
+    @Override
+    public long countReportedByUserId(Long userId) {
+        return classificationJpaRepository.countReported(userId);
+    }
+}

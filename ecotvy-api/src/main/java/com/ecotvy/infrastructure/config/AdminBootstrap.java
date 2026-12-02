@@ -1,6 +1,7 @@
 package com.ecotvy.infrastructure.config;
 
 import com.ecotvy.application.port.out.UserRepositoryPort;
+import com.ecotvy.common.util.LogMasking;
 import com.ecotvy.domain.user.UserRole;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,8 +44,9 @@ public class AdminBootstrap implements ApplicationRunner {
         userRepositoryPort.findByEmail(bootstrapEmail.trim()).ifPresentOrElse(user -> {
             user.changeRole(UserRole.ADMIN);
             userRepositoryPort.save(user);
-            log.warn("No admin existed; promoted {} (id={}) to ADMIN via admin.bootstrap.email", user.getEmail(), user.getId());
+            log.warn("No admin existed; promoted {} (id={}) to ADMIN via admin.bootstrap.email",
+                    LogMasking.email(user.getEmail()), user.getId());
         }, () -> log.warn("admin.bootstrap.email={} is not a registered account. Sign up with that email first, then restart.",
-                bootstrapEmail.trim()));
+                LogMasking.email(bootstrapEmail.trim())));
     }
 }

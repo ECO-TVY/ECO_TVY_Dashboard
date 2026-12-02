@@ -3,20 +3,26 @@ package com.ecotvy.application.service;
 import com.ecotvy.application.dto.UserDto;
 import com.ecotvy.application.dto.UserProfileUpdateRequest;
 import com.ecotvy.application.port.in.UserManagementUseCase;
+import com.ecotvy.application.port.out.CounterPort;
 import com.ecotvy.application.port.out.UserRepositoryPort;
 import com.ecotvy.common.error.ErrorCode;
 import com.ecotvy.common.exception.AuthenticationException;
 import com.ecotvy.common.exception.BusinessException;
 import com.ecotvy.common.exception.ResourceNotFoundException;
+import com.ecotvy.common.util.LogMasking;
 import com.ecotvy.domain.user.AuthProvider;
 import com.ecotvy.domain.user.User;
 import com.ecotvy.domain.user.UserRole;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -24,6 +30,18 @@ public class UserManagementService implements UserManagementUseCase {
 
     private final UserRepositoryPort userRepositoryPort;
     private final PasswordEncoder passwordEncoder;
+    private final CounterPort counterPort;
+
+    /** 이 횟수만큼 연속 실패하면 잠금 (계정(이메일) 단위 — IP 단위 제한은 api 모듈의 RateLimitFilter) */
+    @Value("${security.login.max-failures:5}")
+    private int maxLoginFailures = 5;
+
+    /** 첫 실패부터 이 시간 동안 실패를 세고, 한도에 닿으면 남은 시간 동안 잠금 */
+    @Value("${security.login.lock-duration:15m}")
+    private Duration loginLockDuration = Duration.ofMinutes(15);
+
+    /** 없는 이메일에도 비밀번호 비교 시간을 똑같이 쓰기 위한 해시 (응답 시간으로 가입 여부를 알아내는 것 방지) */
+    private volatile String dummyPasswordHash;
 
     @Override
     public UserDto registerUser(UserDto userDto) {
@@ -55,18 +73,52 @@ public class UserManagementService implements UserManagementUseCase {
             throw new AuthenticationException(ErrorCode.INVALID_CREDENTIALS);
         }
 
-        // 이메일 존재 여부가 드러나지 않도록 "없는 계정"과 "비밀번호 불일치"를 같은 에러로 응답
-        User user = userRepositoryPort.findByEmail(email)
-                .orElseThrow(() -> new AuthenticationException(ErrorCode.INVALID_CREDENTIALS));
+        // 무차별 대입 방지: 같은 계정에 연속 실패가 한도에 닿으면 잠금 시간 동안 비밀번호를 확인하지 않고 거절 (429, 8001)
+        String failKey = CacheKeys.loginFailures(email);
+        if (counterPort.get(failKey) >= maxLoginFailures) {
+            throw lockedException(failKey);
+        }
 
-        if (user.getPassword() == null || !passwordEncoder.matches(password, user.getPassword())) {
+        // 이메일 존재 여부가 드러나지 않도록 "없는 계정"과 "비밀번호 불일치"를 같은 에러·비슷한 응답 시간으로 처리
+        User user = userRepositoryPort.findByEmail(email).orElse(null);
+        boolean passwordOk;
+        if (user == null || user.getPassword() == null) {
+            passwordEncoder.matches(password, dummyHash());
+            passwordOk = false;
+        } else {
+            passwordOk = passwordEncoder.matches(password, user.getPassword());
+        }
+
+        if (!passwordOk) {
+            long failures = counterPort.increment(failKey, loginLockDuration);
+            if (failures >= maxLoginFailures) {
+                log.warn("Login locked after {} failures: {}", failures,
+                        LogMasking.email(email));
+                throw lockedException(failKey);
+            }
             throw new AuthenticationException(ErrorCode.INVALID_CREDENTIALS);
         }
         if (!Boolean.TRUE.equals(user.getActive())) {
             throw new AuthenticationException(ErrorCode.FORBIDDEN, "비활성화된 계정입니다");
         }
 
+        counterPort.reset(failKey);
         return toDto(user);
+    }
+
+    private BusinessException lockedException(String failKey) {
+        long minutes = Math.max(1, (counterPort.timeToLive(failKey).toSeconds() + 59) / 60);
+        return new BusinessException(ErrorCode.TOO_MANY_ATTEMPTS,
+                "로그인 실패가 너무 많습니다. " + minutes + "분 후 다시 시도하거나 비밀번호를 재설정해 주세요");
+    }
+
+    private String dummyHash() {
+        String h = dummyPasswordHash;
+        if (h == null) {
+            h = passwordEncoder.encode("dummy-password-for-timing");
+            dummyPasswordHash = h;
+        }
+        return h;
     }
 
     @Override

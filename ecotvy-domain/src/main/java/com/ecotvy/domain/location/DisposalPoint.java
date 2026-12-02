@@ -5,7 +5,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "disposal_points")
+// 근처 배출 장소: 위·경도 범위 조회
+@Table(name = "disposal_points", indexes = @Index(name = "idx_disposal_points_lat_lng", columnList = "latitude, longitude"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor

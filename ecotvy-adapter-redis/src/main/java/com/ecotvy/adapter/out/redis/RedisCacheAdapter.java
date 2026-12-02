@@ -4,9 +4,13 @@ import com.ecotvy.application.port.out.CachePort;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -62,10 +66,25 @@ public class RedisCacheAdapter implements CachePort {
         }
     }
 
+    /**
+     * KEYS 대신 SCAN으로 찾아 지운다.
+     * KEYS는 전체 키를 한 번에 훑는 동안 Redis(단일 스레드)를 멈춰 다른 요청(로그인 제한·캐시)이 모두 대기한다.
+     */
     @Override
     public void evictPattern(String pattern) {
-        try {
-            redisTemplate.delete(redisTemplate.keys(pattern));
+        ScanOptions options = ScanOptions.scanOptions().match(pattern).count(500).build();
+        try (Cursor<String> cursor = redisTemplate.scan(options)) {
+            List<String> batch = new ArrayList<>(500);
+            while (cursor.hasNext()) {
+                batch.add(cursor.next());
+                if (batch.size() >= 500) {
+                    redisTemplate.delete(batch);
+                    batch.clear();
+                }
+            }
+            if (!batch.isEmpty()) {
+                redisTemplate.delete(batch);
+            }
         } catch (Exception e) {
             log.error("Failed to evict pattern from cache: {}", pattern, e);
         }

@@ -1,6 +1,7 @@
 package com.ecotvy.adapter.in.web;
 
 import com.ecotvy.application.dto.ClassificationHistoryDto;
+import com.ecotvy.application.dto.ClassificationStatsDto;
 import com.ecotvy.application.port.in.ClassificationHistoryUseCase;
 import com.ecotvy.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,12 @@ public class ClassificationHistoryController {
             @RequestParam(required = false) String wasteType) {
         List<ClassificationHistoryDto> result = classificationHistoryUseCase.getHistory(userId, page, size, wasteType);
         return ResponseEntity.ok(ApiResponse.success(result));
+    }
+
+    /** 내 분류 통계 (전체·신고 수, 종류별, 최근 12개월 월별). "/{id}"보다 구체적인 경로라 우선 매칭됨 */
+    @GetMapping("/stats")
+    public ResponseEntity<ApiResponse<ClassificationStatsDto>> getStats(@AuthenticationPrincipal Long userId) {
+        return ResponseEntity.ok(ApiResponse.success(classificationHistoryUseCase.getStats(userId)));
     }
 
     @GetMapping("/{id}")
