@@ -5,7 +5,7 @@ import com.ecotvy.application.dto.AdminUserPageDto;
 import com.ecotvy.application.dto.CreateAdminRequest;
 import com.ecotvy.application.port.in.AdminUserUseCase;
 import com.ecotvy.application.port.in.PasswordResetUseCase;
-import com.ecotvy.infrastructure.dto.response.ApiResponse;
+import com.ecotvy.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

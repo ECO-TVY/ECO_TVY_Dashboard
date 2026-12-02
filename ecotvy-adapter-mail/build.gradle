@@ -1,0 +1,9 @@
+// port.out 구현: MailPort (SMTP)
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    implementation project(':ecotvy-application')
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+}

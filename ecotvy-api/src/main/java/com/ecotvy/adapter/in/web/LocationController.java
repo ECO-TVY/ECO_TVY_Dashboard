@@ -3,7 +3,7 @@ package com.ecotvy.adapter.in.web;
 import com.ecotvy.application.dto.DisposalPointDto;
 import com.ecotvy.application.dto.LocationDisposalInfo;
 import com.ecotvy.application.port.in.LocationServiceUseCase;
-import com.ecotvy.infrastructure.dto.response.ApiResponse;
+import com.ecotvy.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

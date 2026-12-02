@@ -1,7 +1,7 @@
 package com.ecotvy.adapter.in.web;
 
 import com.ecotvy.infrastructure.constants.CommonConstants;
-import com.ecotvy.infrastructure.dto.response.ApiResponse;
+import com.ecotvy.common.response.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;

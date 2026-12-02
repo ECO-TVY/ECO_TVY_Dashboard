@@ -6,7 +6,7 @@ import com.ecotvy.application.dto.LoginResponse;
 import com.ecotvy.application.dto.UserDto;
 import com.ecotvy.application.dto.UserProfileUpdateRequest;
 import com.ecotvy.application.port.in.UserManagementUseCase;
-import com.ecotvy.infrastructure.dto.response.ApiResponse;
+import com.ecotvy.common.response.ApiResponse;
 import com.ecotvy.infrastructure.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

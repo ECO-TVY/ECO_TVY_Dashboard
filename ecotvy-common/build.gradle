@@ -1,0 +1,4 @@
+// 모든 모듈이 공유하는 예외·에러코드·API 응답 형식. 외부 라이브러리 의존 없음 (Lombok만).
+plugins {
+    id 'java-library'
+}

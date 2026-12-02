@@ -1,6 +1,6 @@
 package com.ecotvy.adapter.in.web.handler;
 
-import com.ecotvy.infrastructure.dto.response.ApiResponse;
+import com.ecotvy.common.response.ApiResponse;
 import com.ecotvy.infrastructure.error.dto.ErrorResponse;
 import com.ecotvy.common.error.ErrorCode;
 import com.ecotvy.common.exception.BusinessException;
