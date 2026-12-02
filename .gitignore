@@ -42,4 +42,4 @@ out/
 !.env.example
 
 ### QueryDSL 생성 코드 (build.gradle querydslDir) ###
-src/main/generated/
+**/src/main/generated/

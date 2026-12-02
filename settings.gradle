@@ -1,1 +1,5 @@
 rootProject.name = 'ecotvy'
+
+// ecotvy-core : 도메인·유스케이스·포트·서비스 + 공통 예외 (Spring Boot 앱이 아닌 라이브러리)
+// ecotvy-api  : 실행되는 Spring Boot 앱 (웹·영속성·외부 연동 어댑터, 보안, 설정)
+include 'ecotvy-core', 'ecotvy-api'
