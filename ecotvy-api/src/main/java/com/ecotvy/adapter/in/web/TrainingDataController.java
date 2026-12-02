@@ -3,7 +3,7 @@ package com.ecotvy.adapter.in.web;
 import com.ecotvy.application.dto.TrainingDataSummaryDto;
 import com.ecotvy.application.dto.TrainingSampleDto;
 import com.ecotvy.application.port.in.TrainingDataUseCase;
-import com.ecotvy.infrastructure.dto.response.ApiResponse;
+import com.ecotvy.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;

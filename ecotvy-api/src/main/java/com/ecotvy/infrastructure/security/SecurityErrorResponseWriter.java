@@ -1,6 +1,6 @@
 package com.ecotvy.infrastructure.security;
 
-import com.ecotvy.infrastructure.dto.response.ApiResponse;
+import com.ecotvy.common.response.ApiResponse;
 import com.ecotvy.common.error.ErrorCode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;

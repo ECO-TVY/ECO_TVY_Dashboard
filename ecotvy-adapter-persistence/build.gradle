@@ -1,0 +1,9 @@
+// port.out 구현: JPA 리포지토리·어댑터 + JPA 감사(생성·수정 시각)·트랜잭션 설정
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    implementation project(':ecotvy-application')
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+}

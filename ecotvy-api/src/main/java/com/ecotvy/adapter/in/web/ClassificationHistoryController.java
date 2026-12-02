@@ -2,7 +2,7 @@ package com.ecotvy.adapter.in.web;
 
 import com.ecotvy.application.dto.ClassificationHistoryDto;
 import com.ecotvy.application.port.in.ClassificationHistoryUseCase;
-import com.ecotvy.infrastructure.dto.response.ApiResponse;
+import com.ecotvy.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
