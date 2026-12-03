@@ -1,0 +1,10 @@
+// port.out 구현: ImageStoragePort (S3 / S3 호환 저장소, presigned URL)
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    implementation project(':ecotvy-application')
+    implementation 'software.amazon.awssdk:s3:2.20.0'
+    implementation 'software.amazon.awssdk:auth:2.20.0'
+}

@@ -1,0 +1,52 @@
+// 실행되는 Spring Boot 앱: 웹 어댑터(컨트롤러)·보안(JWT)·설정 + 아래 모듈들을 조립
+plugins {
+    id 'war'
+    id 'org.springframework.boot'
+}
+
+// 코드에서 쓰지 않던 라이브러리는 공격 표면을 줄이기 위해 제거함 (2026-12):
+//   Thymeleaf, POI, OpenPDF, ZXing, MyBatis, Spring Batch, WebSocket, Data JDBC, Cache, Brave/Zipkin
+dependencies {
+    implementation project(':ecotvy-application')
+    // port.out 구현 — 실행 시 스프링이 스캔해 주입 (api 코드가 직접 참조하지 않으므로 runtimeOnly)
+    runtimeOnly project(':ecotvy-adapter-persistence')
+    runtimeOnly project(':ecotvy-adapter-redis')
+    runtimeOnly project(':ecotvy-adapter-s3')
+    runtimeOnly project(':ecotvy-adapter-mail')
+    runtimeOnly project(':ecotvy-adapter-ai')
+    // GlobalExceptionHandler가 Jenkins 예외를 직접 처리하므로 implementation
+    implementation project(':ecotvy-jenkins')
+
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${rootProject.springdocVersion}"
+    implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+    runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
+
+    // modelmapper / mapstruct
+    implementation 'org.modelmapper:modelmapper:3.2.0'
+    implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+
+    testImplementation 'org.springframework.security:spring-security-test'
+}
+
+// 저장소 최상위에서 실행 → .env(spring.config.import=optional:file:.env)·secretKey.json을 최상위 기준으로 찾게
+tasks.named('bootRun') {
+    workingDir = rootProject.projectDir
+}
+
+// EcotvyApplicationTests는 실제 DB·Redis가 필요 → 기본 제외. 포함하려면: ./gradlew :ecotvy-api:test -PwithDb
+tasks.named('test') {
+    if (!project.hasProperty('withDb')) {
+        exclude '**/EcotvyApplicationTests*'
+    }
+}

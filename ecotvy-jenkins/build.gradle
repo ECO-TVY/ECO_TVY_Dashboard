@@ -1,0 +1,13 @@
+// Jenkins 연동 (빌드·잡 조회 API). 서비스 도메인과 무관 — common만 참조.
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    implementation project(':ecotvy-common')
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    // 요청 DTO 검증(@NotBlank, @Valid)
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // Swagger 문서 어노테이션(@Operation, @Tag) — ecotvy-api의 springdoc과 같은 버전 (루트 build.gradle)
+    implementation "io.swagger.core.v3:swagger-annotations-jakarta:${rootProject.swaggerAnnotationsVersion}"
+}

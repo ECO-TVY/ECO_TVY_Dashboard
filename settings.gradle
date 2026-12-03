@@ -1,1 +1,23 @@
 rootProject.name = 'ecotvy'
+
+// 의존 방향 (바깥 → 안쪽만 허용, 반대 방향은 컴파일 오류)
+//   ecotvy-api ─┬→ ecotvy-adapter-*  ─→ ecotvy-application ─→ ecotvy-domain ─→ ecotvy-common
+//               └→ ecotvy-jenkins ─────────────────────────────────────────────→ ecotvy-common
+
+// 안쪽: 비즈니스
+include 'ecotvy-common'        // 예외·ErrorCode·ApiResponse (외부 의존 없음)
+include 'ecotvy-domain'        // 엔티티·BaseTimeEntity·도메인 규칙
+include 'ecotvy-application'   // 유스케이스(port.in)·외부 연동 인터페이스(port.out)·서비스·DTO
+
+// 바깥: port.out 구현 (기술별로 분리 — 각 모듈은 자기 기술의 라이브러리만 가진다)
+include 'ecotvy-adapter-persistence'  // JPA (MariaDB)
+include 'ecotvy-adapter-redis'        // 캐시
+include 'ecotvy-adapter-s3'           // 이미지 저장소 (AWS SDK)
+include 'ecotvy-adapter-mail'         // SMTP
+include 'ecotvy-adapter-ai'           // FastAPI 분류 서버 (WebClient)
+
+// 부가 기능
+include 'ecotvy-jenkins'       // Jenkins 연동 (서비스 도메인과 무관)
+
+// 실행 앱: 웹 어댑터·보안(JWT)·설정, 위 모듈을 조립
+include 'ecotvy-api'
